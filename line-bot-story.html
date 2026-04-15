@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>50歳手前のおっさんが、AIと一緒にLINEの自動返信ボットを作ってみた話</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+      font-size: 17px;
+      line-height: 1.9;
+      color: #222;
+      background: #fff;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      font-size: 15px;
+      color: #888;
+      margin-bottom: 40px;
+      border-left: 3px solid #ddd;
+      padding-left: 12px;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 900;
+      margin: 56px 0 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #222;
+    }
+    h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 32px 0 10px;
+      color: #333;
+    }
+    p { margin-bottom: 20px; }
+    .lead {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.8;
+      margin-bottom: 32px;
+      color: #111;
+    }
+    .dialogue {
+      background: #f7f7f7;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin: 24px 0;
+      font-size: 15px;
+      line-height: 1.9;
+    }
+    .dialogue .me {
+      color: #333;
+      margin-bottom: 8px;
+    }
+    .dialogue .ai {
+      color: #0066cc;
+      margin-bottom: 8px;
+    }
+    .dialogue .label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #999;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .highlight {
+      background: #fff9c4;
+      padding: 2px 4px;
+      border-radius: 3px;
+    }
+    .scene {
+      border-left: 4px solid #222;
+      padding-left: 20px;
+      margin: 32px 0;
+      color: #444;
+      font-style: italic;
+    }
+    .result {
+      background: #f0fff4;
+      border: 1px solid #68d391;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin: 24px 0;
+    }
+    .fail {
+      background: #fff5f5;
+      border: 1px solid #fc8181;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin: 24px 0;
+    }
+    .note {
+      font-size: 14px;
+      color: #888;
+      margin-top: -12px;
+      margin-bottom: 20px;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #eee;
+      margin: 48px 0;
+    }
+    .ending {
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+      margin: 48px 0;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+
+<h1>50歳手前のおっさんが、AIと一緒にLINEの自動返信ボットを作ってみた話</h1>
+<p class="subtitle">〜わからない・できない・でも完成した。全部さらします〜</p>
+
+<p class="lead">正直に言う。<br>最初、「Webhook」って何語かと思った。</p>
+
+<p>私はダンスのスタジオを運営している。50歳手前。パソコンはそこそこ使える。でもプログラミングは完全に門外漢だ。コードを見ると、外国語の教科書を開いたときと同じ感覚になる。</p>
+
+<p>そんな私が、AIに相談しながらLINE公式アカウントの自動返信ボットを作った。</p>
+
+<p>「Wi-Fi教えて」とLINEに送ると、自動でWi-Fi情報が返ってくる。「入室1」と送ると、入室方法が全部返ってくる。誰かが質問するたびに私がスマホを触らなくていい。それを、コードを1行も知らない状態から始めて、完成させた。</p>
+
+<p>今日はその全記録を書く。失敗も、意味わからなかった瞬間も、全部。</p>
+
+<hr>
+
+<h2>なぜ作ろうと思ったのか</h2>
+
+<p>うちのスペースに来るお客さんから、毎回同じことを聞かれる。</p>
+
+<p>「Wi-Fiってどうやって繋ぐんですか？」<br>
+「入り方がわからないんですけど」<br>
+「鍵ってどこにあるんですか？」</p>
+
+<p>毎回、手動で返信する。夜中でも。朝でも。練習中でも。</p>
+
+<p>あるとき、ふと思った。<i>これ、自動でできないのか。</i></p>
+
+<p>LINEの公式アカウントに「自動応答」の機能はある。でも、キーワードの登録が面倒くさい上に、「担当者が確認します」みたいなニュアンスのことができなかった。私が返せるときは返したい。でもキーワードにヒットしたやつは自動で返してほしい。</p>
+
+<p>そこでAIに相談することにした。</p>
+
+<hr>
+
+<h2>最初の壁：「ジェミニが作ってくれたプロンプトを持ってきた」</h2>
+
+<p>実は最初、別のAIに相談していた。ジェミニだ。そこで仕様書みたいなものを作ってもらって、それをClaude Codeに持ち込んだ。</p>
+
+<div class="dialogue">
+  <div class="label">私</div>
+  <div class="me">「以下の仕様で、LINE Messaging APIの自動応答システムを構築して。技術構成はHono、Cloudflare Workers、AIは使わない（コスト0にするため）」</div>
+</div>
+
+<p>仕様書には聞いたことのない言葉が並んでいた。「Hono」「Cloudflare Workers」「Webhook」「TypeScript」。</p>
+
+<p>わからなかった。<span class="highlight">全部わからなかった。</span></p>
+
+<p>でも、とりあえず貼り付けた。</p>
+
+<hr>
+
+<h2>コードが生成された。意味はわからない。でも進む。</h2>
+
+<p>AIがコードを書いてくれた。ファイルがいくつかできた。</p>
+
+<div class="scene">
+src/index.ts、src/responses.ts、src/matcher.ts、wrangler.toml…
+</div>
+
+<p>何が何だかわからない。でも「responses.tsにキーワードと返信文を書く」とだけ理解した。それで十分だと思った。</p>
+
+<p>「Wi-Fi」→ Wi-Fi情報を返す<br>
+「入室」→ 入室方法を返す</p>
+
+<p>シンプルな話だ。</p>
+
+<p>AIが言った。「次はCloudflareのアカウントを作ってください」</p>
+
+<p>Cloudflare。また知らない名前だ。</p>
+
+<hr>
+
+<h2>Cloudflareに登録した。画面の意味がわからない。</h2>
+
+<div class="scene">
+「どのように構築を始めたいですか？」という画面が開いた。6つの選択肢。全部わからない。
+</div>
+
+<div class="dialogue">
+  <div class="label">私</div>
+  <div class="me">「なんかいろいろ最初に選ぶ項目があるんですけど、順番に教えてもらえますか？」</div>
+  <div class="label" style="margin-top:16px">AI</div>
+  <div class="ai">「画面のスクリーンショットを送ってください」</div>
+</div>
+
+<p>そこからは、スクリーンショットを撮っては送り、次の一手を聞くという繰り返しだった。</p>
+
+<p>「計算する、をクリックしてください」<br>
+「従業員とページ、をクリックしてください」</p>
+
+<p class="note">（余談だが「従業員とページ」は「Workers & Pages」の機械翻訳で、要するにプログラムを動かす場所のことだ。）</p>
+
+<hr>
+
+<h2>最大の山場：ログインできない</h2>
+
+<p>「wrangler login」というコマンドを打つと、ブラウザが開いてログイン確認が出る。「権限を確認する」ボタンを押す。</p>
+
+<div class="fail">
+  <strong>ERROR: Timed out waiting for authorization code, please try again.</strong><br>
+  （認証コードの待機がタイムアウトしました）
+</div>
+
+<p>3回やった。3回ともタイムアウト。</p>
+
+<p>「なんかできないんですが」</p>
+
+<p>AIが別の方法を提案した。「APIトークンを使う方法があります」。Cloudflareの管理画面でトークンを発行して、それを直接ターミナルに貼り付ける方法だ。</p>
+
+<p>最初はここでも詰まった。「ゾーンリソースを選択してください」というエラーが出た。「特定区域」を「全ゾーン」に変えたら通った。</p>
+
+<div class="result">
+  トークン発行成功。ターミナルに貼り付けて Enter。<br>
+  エラーなし。プロンプトが「%」に戻った。
+</div>
+
+<p>意味はわからない。でも進んでいる。それでいいと思った。</p>
+
+<hr>
+
+<h2>デプロイ。そしてURLが生まれた。</h2>
+
+<div class="dialogue">
+  <div class="label">コマンド</div>
+  <div class="me">npx wrangler deploy</div>
+</div>
+
+<div class="result">
+  Uploaded line-bot (2.22 sec)<br>
+  Deployed line-bot triggers (1.11 sec)<br>
+  <strong>https://line-bot.harumithl963.workers.dev</strong>
+</div>
+
+<p>URLが出た。</p>
+
+<p>このURLが、私のボットのアドレスだ。世界中どこからでもアクセスできる。24時間動き続ける。費用はゼロ。</p>
+
+<p>なんか、すごいことが起きた気がした。</p>
+
+<hr>
+
+<h2>秘密鍵の登録：「ここに貼り付けていいんですか？」</h2>
+
+<p>LINEとCloudflareをつなぐには「Channel Secret」と「Channel Access Token」という2つの鍵が必要だ。</p>
+
+<p>私は何度か確認した。</p>
+
+<div class="dialogue">
+  <div class="label">私</div>
+  <div class="me">「このターミナルに貼り付けても大丈夫なんですね。何度も聞くけど」</div>
+  <div class="label" style="margin-top:16px">AI</div>
+  <div class="ai">「はい、安全です。入力した文字が画面に表示されない仕組みになっています。Cloudflareのサーバーに暗号化して保存されます」</div>
+</div>
+
+<p>貼り付けた。画面には「***」しか表示されなかった。</p>
+
+<div class="result">
+  ✨ Success! Uploaded secret CHANNEL_SECRET<br>
+  ✨ Success! Uploaded secret CHANNEL_ACCESS_TOKEN
+</div>
+
+<p>よくわからないけど、成功している。</p>
+
+<hr>
+
+<h2>LINEのWebhookに登録。401エラー。また詰まる。</h2>
+
+<p>LINE Developersの管理画面でWebhook URLを登録して「検証」ボタンを押した。</p>
+
+<div class="fail">
+  <strong>401 Unauthorized</strong><br>
+  ボットサーバーから200以外のHTTPステータスコードが返されました。
+</div>
+
+<p>Channel Secretが間違って登録されていた。もう一度登録し直した。</p>
+
+<p>「Webhookの利用」のトグルがオフになっていた。オンにした。</p>
+
+<div class="result">
+  検証：成功
+</div>
+
+<hr>
+
+<h2>そして、LINEに「Wi-Fi1」と送った。</h2>
+
+<p>自分の公式LINEアカウントに向けて、「Wi-Fi1」と送信した。</p>
+
+<p>0.数秒後、返信が来た。</p>
+
+<div class="result">
+  【Wi-Fi情報｜天文館ダンススペース】<br><br>
+  ▼ ネットワーク名<br>
+  ・IODATA-74ee02<br>
+  ・IODATA-74ee02-5G<br><br>
+  ▼ パスワード<br>
+  bsrrz37946067
+</div>
+
+<p>返ってきた。</p>
+
+<p>私が何もしていないのに、返ってきた。</p>
+
+<hr>
+
+<h2>完成したものを振り返る</h2>
+
+<p>今回作ったシステムをざっくり説明すると、こういうことだ。</p>
+
+<p>お客さんがLINEで「Wi-Fi1」と送る<br>
+→ LINEがCloudflare Workers（私のプログラム）に転送する<br>
+→ プログラムがキーワードを判定する<br>
+→ Wi-Fi情報を自動で返信する</p>
+
+<p>キーワードに一致しないメッセージが来たら「担当者が確認してご返信いたします」と返す。その後は私が手動で返す。</p>
+
+<p>費用はゼロ。24時間動く。メンテナンスは「responses.tsを編集して npx wrangler deploy を実行」だけ。</p>
+
+<hr>
+
+<h2>正直に言う。9割は意味がわからなかった。</h2>
+
+<p>「Hono」が何かは今もよくわかっていない。「TypeScript」と「JavaScript」の違いもまだあやふやだ。「Webhook」は「LINEが私のプログラムに通知を送る仕組み」だとだけ理解している。</p>
+
+<p>でも、動いている。</p>
+
+<p>AIに「次は何をすればいいですか」と聞き続けた。スクリーンショットを送り続けた。「意味わからないです」と正直に言い続けた。それだけだ。</p>
+
+<p>これがAIの使い方のひとつだと思う。</p>
+
+<p>全部理解してから作るのではなく、<span class="highlight">わからないまま、一緒に進む。</span></p>
+
+<hr>
+
+<h2>同じことをやりたい人へ</h2>
+
+<p>必要なものはこれだけだ。</p>
+
+<p>・LINE公式アカウント（無料で作れる）<br>
+・Cloudflareアカウント（無料）<br>
+・GitHubアカウント（無料）<br>
+・Claude CodeなどのAI（月数千円〜）<br>
+・わからないことを「わからない」と言える勇気</p>
+
+<p>プログラミングの知識は不要だった。英語の知識も不要だった。必要だったのは「とりあえずやってみる」という姿勢だけだ。</p>
+
+<div class="ending">
+  50歳手前のおっさんができた。<br>あなたにもできる。
+</div>
+
+<hr>
+
+<p style="font-size:14px; color:#aaa; text-align:center;">
+  ハルのお気軽ダンススペース 運営者<br>
+  AIを使った業務効率化に挑戦中
+</p>
+
+</body>
+</html>
